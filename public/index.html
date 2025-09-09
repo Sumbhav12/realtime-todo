@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Realtime To-Do App</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    }
+    body {
+      background: linear-gradient(135deg, #6a11cb, #2575fc);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .container {
+      background: #fff;
+      width: 100%;
+      max-width: 500px;
+      border-radius: 16px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+      padding: 20px 25px;
+      animation: fadeIn 0.6s ease;
+    }
+    h1 {
+      text-align: center;
+      font-size: 1.8rem;
+      color: #333;
+      margin-bottom: 20px;
+    }
+    form {
+      display: flex;
+      margin-bottom: 20px;
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 10px 12px;
+      border: 2px solid #ddd;
+      border-radius: 8px 0 0 8px;
+      font-size: 1rem;
+    }
+    button {
+      padding: 10px 18px;
+      border: none;
+      border-radius: 0 8px 8px 0;
+      background: #2575fc;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+    button:hover {
+      background: #1a5fd0;
+    }
+    ul {
+      list-style: none;
+      margin-top: 10px;
+    }
+    li {
+      background: #f9f9f9;
+      margin-bottom: 10px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+    li:hover {
+      transform: scale(1.02);
+      background: #f1f1f1;
+    }
+    li.completed span {
+      text-decoration: line-through;
+      color: #888;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+    }
+    .actions button {
+      background: #eee;
+      color: #333;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.9rem;
+    }
+    .actions button:hover {
+      background: #ddd;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📝 My To-Do List</h1>
+    <form id="todoForm">
+      <input type="text" id="todoInput" placeholder="Enter a new task..." required />
+      <button type="submit">Add</button>
+    </form>
+    <ul id="todoList"></ul>
+  </div>
+
+  <script>
+    const socket = io();
+    const form = document.getElementById("todoForm");
+    const input = document.getElementById("todoInput");
+    const list = document.getElementById("todoList");
+
+    socket.on("todos", (todos) => {
+      list.innerHTML = "";
+      todos.forEach((t) => {
+        const li = document.createElement("li");
+        if (t.completed) li.classList.add("completed");
+
+        const span = document.createElement("span");
+        span.textContent = t.text;
+
+        const actions = document.createElement("div");
+        actions.className = "actions";
+
+        const toggleBtn = document.createElement("button");
+        toggleBtn.textContent = t.completed ? "Undo" : "Done";
+        toggleBtn.onclick = () => socket.emit("toggleTodo", t.id);
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.textContent = "Delete";
+        deleteBtn.onclick = () => socket.emit("deleteTodo", t.id);
+
+        actions.appendChild(toggleBtn);
+        actions.appendChild(deleteBtn);
+
+        li.appendChild(span);
+        li.appendChild(actions);
+        list.appendChild(li);
+      });
+    });
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (input.value.trim() !== "") {
+        socket.emit("addTodo", input.value);
+        input.value = "";
+      }
+    });
+  </script>
+</body>
+</html>
